@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-card qr-card">
+  <h2>Quét QR để nạp {{ "{:,}".format(d.amount) }}đ</h2>
+  <img class="qr" src="{{ url_for('qr_png', data=qr_payload) }}" alt="QR nạp tiền">
+  <div class="bank-info">
+    <div>Ngân hàng: <b>{{ bank }}</b></div>
+    <div>Số TK: <b>{{ acc }}</b></div>
+    <div>Chủ TK: <b>{{ name }}</b></div>
+    <div>Số tiền: <b class="price">{{ "{:,}".format(d.amount) }}đ</b></div>
+    <div>Nội dung CK: <b class="code">{{ d.code }}</b></div>
+  </div>
+  <p class="muted small">Chuyển đúng nội dung <b>{{ d.code }}</b>. Trạng thái:
+    {% if d.status == 'approved' %}<span class="ok">Đã cộng tiền ✔</span>
+    {% else %}<span class="warn-txt">Chờ duyệt ⏳</span>{% endif %}
+  </p>
+  <a class="btn-buy" href="{{ url_for('deposit') }}">Tôi đã chuyển khoản xong</a>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-card">
+  <h2>💳 Nạp tiền</h2>
+  <p class="muted small">Nhập số tiền muốn nạp, hệ thống sinh mã QR và nội dung chuyển khoản. Sau khi chuyển đúng số tiền + nội dung, admin duyệt là số dư tăng ngay.</p>
+  <form method="post">
+    <label>Số tiền (VNĐ)
+      <input name="amount" type="number" min="1000" step="1000" value="19000" required>
+    </label>
+    <button class="btn-buy" type="submit">TẠO MÃ QR NẠP TIỀN</button>
+  </form>
+</div>
+
+<h3>Lịch sử nạp</h3>
+<table class="tbl">
+  <tr><th>Mã</th><th>Số tiền</th><th>Trạng thái</th><th>Thời gian</th><th></th></tr>
+  {% for d in deposits %}
+  <tr>
+    <td><code>{{ d.code }}</code></td>
+    <td>{{ "{:,}".format(d.amount) }}đ</td>
+    <td>
+      {% if d.status == 'approved' %}<span class="ok">✔ Đã cộng</span>
+      {% elif d.status == 'pending' %}<span class="warn-txt">⏳ Chờ duyệt</span>
+      {% else %}<span class="bad">✖ Từ chối</span>{% endif %}
+    </td>
+    <td>{{ d.created_at }}</td>
+    <td>{% if d.status == 'pending' %}<a href="{{ url_for('deposit_qr', did=d.id) }}">Xem QR</a>{% endif %}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">Chưa có lịch sử nạp.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

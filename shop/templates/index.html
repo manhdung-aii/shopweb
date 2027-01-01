@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>SHOP ACC BLOX FRUIT</h1>
+  <p>Acc tự động giao ngay sau khi thanh toán · Nạp tiền QR cộng tự động</p>
+</section>
+
+<div class="section-head">
+  <h2>Túi Mù Acc</h2>
+  <a class="see-all" href="#all">XEM TẤT CẢ ›</a>
+</div>
+
+<div class="grid" id="all">
+  {% for c in cats %}
+  <div class="card">
+    <div class="card-img">
+      <span class="badge-tag">🔥 HOT</span>
+      <span class="fruit">🍎</span>
+    </div>
+    <div class="card-body">
+      <div class="card-title">{{ c.name }}</div>
+      <div class="card-note">{{ c.note }}</div>
+      <div class="card-row">
+        <span class="price">Giá chỉ từ<br><b>{{ "{:,}".format(c.price) }}đ</b></span>
+      </div>
+      <div class="card-stats">
+        <span>Đã Bán: <b>{{ c.sold }}</b></span>
+        <span>Còn: <b class="stock">{{ c.avail }}</b></span>
+      </div>
+      <a class="btn-buy" href="{{ url_for('category', cid=c.id) }}">MUA NGAY</a>
+    </div>
+  </div>
+  {% else %}
+  <p class="muted">Chưa có danh mục nào.</p>
+  {% endfor %}
+</div>
+
+<section class="howto">
+  <h3>Cách mua</h3>
+  <ol>
+    <li>Đăng ký / đăng nhập tài khoản shop.</li>
+    <li>Vào <b>Nạp tiền</b>, quét QR chuyển khoản đúng nội dung.</li>
+    <li>Admin duyệt (hoặc bot tự cộng) → số dư tăng ngay.</li>
+    <li>Bấm <b>MUA NGAY</b> → acc hiện ra ngay và tiền tự trừ.</li>
+  </ol>
+</section>
+{% endblock %}
