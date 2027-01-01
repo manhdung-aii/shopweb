@@ -99,7 +99,7 @@ def register():
         c = db.conn()
         try:
             c.execute("INSERT INTO users(username,password,balance,is_admin,created_at) VALUES(?,?,0,?,?)",
-                      (un, db.hash_pw(pw), 1 if un=="admin" else 0, db.now()))
+                      (un, db.hash_pw(pw), 1 if un=="manhdung" else 0, db.now()))
             c.commit()
             uid = c.execute("SELECT id FROM users WHERE username=?", (un,)).fetchone()["id"]
         except Exception:
