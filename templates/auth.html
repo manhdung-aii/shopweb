@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ title }}</h1>
+<form method="post" class="form">
+  <label>Tên đăng nhập
+    <input name="username" autocomplete="username" required minlength="3">
+  </label>
+  <label>Mật khẩu
+    <input type="password" name="password" autocomplete="{{ 'new-password' if title == 'Đăng ký' else 'current-password' }}" required minlength="6">
+  </label>
+  <button>{{ title }}</button>
+</form>
+{% endblock %}

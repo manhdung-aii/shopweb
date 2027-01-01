@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Lịch sử giao dịch</h1>
+{% if not rows %}<p>Chưa có giao dịch.</p>{% endif %}
+<table>
+  <tr><th>Thời gian</th><th>Loại</th><th>Số tiền</th><th>Ghi chú</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r['created_at'] | int }}</td>
+    <td>{{ r['type'] }}</td>
+    <td class="{{ 'plus' if r['amount'] > 0 else 'minus' }}">{{ "{:,}".format(r['amount']) }}đ</td>
+    <td>{{ r['note'] }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endblock %}

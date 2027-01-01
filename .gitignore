@@ -1,0 +1,18 @@
+# Database chua so du + noi dung acc -> KHONG duoc push
+*.db
+*.db-wal
+*.db-shm
+shop.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Biao mat
+.env
+.env.local
+
+# Log
+*.log
