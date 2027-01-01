@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>📦 Acc đã mua</h2>
+{% if rows %}
+<table class="tbl">
+  <tr><th>Danh mục</th><th>Tài khoản game</th><th>Mật khẩu</th><th>Ghi chú</th><th>Giá</th><th>Thời gian</th></tr>
+  {% for r in rows %}
+  <tr>
+    <td>{{ r.cat_name }}</td>
+    <td><code class="copy">{{ r.user_game }}</code></td>
+    <td><code class="copy">{{ r.pass_game }}</code></td>
+    <td>{{ r.acc_note }}</td>
+    <td>{{ "{:,}".format(r.price) }}đ</td>
+    <td>{{ r.created_at }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p class="muted">Bạn chưa mua acc nào. <a href="{{ url_for('index') }}">Đi mua ngay</a></p>
+{% endif %}
+{% endblock %}

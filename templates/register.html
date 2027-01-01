@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="auth-card">
+  <h2>Đăng ký</h2>
+  <form method="post">
+    <label>Tên đăng nhập<input name="username" required autofocus></label>
+    <label>Mật khẩu<input name="password" type="password" required></label>
+    <label>Nhập lại mật khẩu<input name="password2" type="password" required></label>
+    <button class="btn-buy" type="submit">TẠO TÀI KHOẢN</button>
+  </form>
+  <p class="muted small">Đã có tài khoản? <a href="{{ url_for('login') }}">Đăng nhập</a></p>
+</div>
+{% endblock %}

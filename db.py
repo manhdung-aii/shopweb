@@ -1,214 +1,127 @@
-"""Lop truy cap SQLite dung chung schema voi bot Telegram."""
-import hashlib
-import hmac
-import os
-import secrets
-import sqlite3
-import time
+import sqlite3, os, hashlib, secrets, time
+from datetime import datetime
 
-DB_PATH = os.environ.get("SHOP_DB", os.path.join(os.path.dirname(__file__), "shop.db"))
+DB = os.environ.get(
+    "DB_PATH",
+    os.path.join(os.path.dirname(os.path.abspath(__file__)), "shop.db"),
+)
+
+
+def conn():
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def hash_pw(pw: str, salt: str = None) -> str:
+    salt = salt or secrets.token_hex(8)
+    h = hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), 120000).hex()
+    return f"{salt}${h}"
+
+
+def verify_pw(pw: str, stored: str) -> bool:
+    try:
+        salt, h = stored.split("$", 1)
+    except ValueError:
+        return False
+    return hashlib.pbkdf2_hmac("sha256", pw.encode(), salt.encode(), 120000).hex() == h
+
+
+def now() -> str:
+    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS users (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    tg_id TEXT UNIQUE,
-    username TEXT UNIQUE NOT NULL,
-    pass_hash TEXT NOT NULL,
-    salt TEXT NOT NULL,
-    balance INTEGER NOT NULL DEFAULT 0,
-    created_at INTEGER NOT NULL
+CREATE TABLE IF NOT EXISTS users(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  username TEXT UNIQUE NOT NULL,
+  password TEXT NOT NULL,
+  balance INTEGER NOT NULL DEFAULT 0,
+  is_admin INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS accounts (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    price INTEGER NOT NULL,
-    info TEXT NOT NULL,
-    sold INTEGER NOT NULL DEFAULT 0,
-    sold_to INTEGER,
-    sold_at INTEGER
+CREATE TABLE IF NOT EXISTS categories(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  name TEXT UNIQUE NOT NULL,
+  price INTEGER NOT NULL,
+  note TEXT DEFAULT ''
 );
-CREATE TABLE IF NOT EXISTS txs (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    type TEXT NOT NULL,
-    amount INTEGER NOT NULL,
-    note TEXT,
-    created_at INTEGER NOT NULL
+CREATE TABLE IF NOT EXISTS accounts(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  category_id INTEGER NOT NULL,
+  user_game TEXT NOT NULL,
+  pass_game TEXT NOT NULL,
+  note TEXT DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'available',
+  sold_to INTEGER,
+  sold_at TEXT,
+  created_at TEXT NOT NULL
 );
-CREATE TABLE IF NOT EXISTS deposits (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    amount INTEGER NOT NULL,
-    code TEXT UNIQUE NOT NULL,
-    status TEXT NOT NULL DEFAULT 'pending',
-    created_at INTEGER NOT NULL,
-    paid_at INTEGER
+CREATE TABLE IF NOT EXISTS deposits(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  amount INTEGER NOT NULL,
+  code TEXT UNIQUE NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending',
+  created_at TEXT NOT NULL,
+  approved_at TEXT,
+  approved_by TEXT
+);
+CREATE TABLE IF NOT EXISTS purchases(
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL,
+  account_id INTEGER NOT NULL,
+  category_id INTEGER NOT NULL,
+  price INTEGER NOT NULL,
+  created_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS settings(
+  k TEXT PRIMARY KEY,
+  v TEXT
 );
 """
 
-
-def connect():
-    conn = sqlite3.connect(DB_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
-    conn.execute("PRAGMA journal_mode=WAL")
-    conn.execute("PRAGMA foreign_keys=ON")
-    return conn
+DEFAULT_CATS = [
+    ("Acc Blox Fruit 19k", 19000, "Tài khoản ngẫu nhiên, có Fruit"),
+    ("Acc Blox Fruit 49k", 49000, "Acc xịn, nhiều Fruit + Level cao"),
+    ("Acc Blox Fruit 99k", 99000, "Acc VIP, full Fruit, tiền lớn"),
+]
 
 
 def init_db():
-    conn = connect()
-    conn.executescript(SCHEMA)
-    conn.commit()
-    n = conn.execute("SELECT COUNT(*) c FROM accounts").fetchone()["c"]
-    if n == 0:
-        conn.executemany(
-            "INSERT INTO accounts (price, info) VALUES (?, ?)",
-            [
-                (19000, "acc bloxfruit 19k #1 | level 1200 | fruit leopard"),
-                (19000, "acc bloxfruit 19k #2 | level 800 | fruit dragon"),
-                (49000, "acc bloxfruit 49k #1 | level 2500 | fruit kit+sanguine"),
-                (49000, "acc bloxfruit 49k #2 | level 2400 | fruit dragon+venom"),
-            ],
-        )
-        conn.commit()
-    conn.close()
+    c = conn()
+    c.executescript(SCHEMA)
+    for name, price, note in DEFAULT_CATS:
+        c.execute("INSERT OR IGNORE INTO categories(name,price,note) VALUES(?,?,?)",
+                  (name, price, note))
+    for k, v in (("bank_code", "970454"), ("bank_acc", "1899ZP26217M5868601"),
+                 ("bank_name", "ZaloPay / Napas 247"),
+                 ("qr_note", "Chuyen khoan noi dung co ma nap, tien se cong tu dong")):
+        c.execute("INSERT OR IGNORE INTO settings(k,v) VALUES(?,?)", (k, v))
+    # admin mac dinh
+    r = c.execute("SELECT id FROM users WHERE username='admin'").fetchone()
+    if not r:
+        c.execute("INSERT INTO users(username,password,balance,is_admin,created_at) VALUES(?,?,?,?,?)",
+                  ("admin", hash_pw("admin123"), 0, 1, now()))
+    c.commit()
+    c.close()
 
 
-def hash_password(password: str, salt: str) -> str:
-    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 120000).hex()
+def get_setting(k: str, default: str = "") -> str:
+    c = conn()
+    r = c.execute("SELECT v FROM settings WHERE k=?", (k,)).fetchone()
+    c.close()
+    return r["v"] if r else default
 
 
-def register(username: str, password: str):
-    if not username or len(username) < 3:
-        return None, "Tên đăng nhập phải từ 3 ký tự."
-    if not password or len(password) < 6:
-        return None, "Mật khẩu phải từ 6 ký tự."
-    salt = secrets.token_hex(16)
-    conn = connect()
-    try:
-        cur = conn.execute(
-            "INSERT INTO users (username, pass_hash, salt, balance, created_at) VALUES (?,?,?,0,?)",
-            (username.lower(), hash_password(password, salt), salt, int(time.time())),
-        )
-        conn.commit()
-        uid = cur.lastrowid
-    except sqlite3.IntegrityError:
-        conn.close()
-        return None, "Tên đăng nhập đã tồn tại."
-    conn.close()
-    return uid, None
+def set_setting(k: str, v: str):
+    c = conn()
+    c.execute("INSERT INTO settings(k,v) VALUES(?,?) ON CONFLICT(k) DO UPDATE SET v=excluded.v",
+              (k, v))
+    c.commit()
+    c.close()
 
 
-def login(username: str, password: str):
-    conn = connect()
-    row = conn.execute("SELECT * FROM users WHERE username = ?", (username.lower(),)).fetchone()
-    conn.close()
-    if not row:
-        return None
-    if not hmac.compare_digest(row["pass_hash"], hash_password(password, row["salt"])):
-        return None
-    return row["id"]
-
-
-def get_user(uid):
-    conn = connect()
-    row = conn.execute("SELECT * FROM users WHERE id = ?", (uid,)).fetchone()
-    conn.close()
-    return row
-
-
-def add_balance(uid, amount, note=""):
-    if amount <= 0:
-        return False
-    conn = connect()
-    conn.execute("UPDATE users SET balance = balance + ? WHERE id = ?", (amount, uid))
-    conn.execute(
-        "INSERT INTO txs (user_id, type, amount, note, created_at) VALUES (?,?,?,?,?)",
-        (uid, "DEPOSIT", amount, note, int(time.time())),
-    )
-    conn.commit()
-    conn.close()
-    return True
-
-
-def create_deposit(uid, amount):
-    if amount <= 0:
-        return None
-    code = "NAP" + secrets.token_hex(4).upper()
-    conn = connect()
-    conn.execute(
-        "INSERT INTO deposits (user_id, amount, code, status, created_at) VALUES (?,?,?,'pending',?)",
-        (uid, amount, code, int(time.time())),
-    )
-    conn.commit()
-    conn.close()
-    return code
-
-
-def confirm_deposit(code):
-    conn = connect()
-    row = conn.execute("SELECT * FROM deposits WHERE code = ?", (code,)).fetchone()
-    if not row or row["status"] != "pending":
-        conn.close()
-        return False, "Mã nạp không hợp lệ hoặc đã xử lý."
-    conn.execute("UPDATE deposits SET status='paid', paid_at=? WHERE code = ?", (int(time.time()), code))
-    conn.execute("UPDATE users SET balance = balance + ? WHERE id = ?", (row["amount"], row["user_id"]))
-    conn.execute(
-        "INSERT INTO txs (user_id, type, amount, note, created_at) VALUES (?,?,?,?,?)",
-        (row["user_id"], "DEPOSIT", row["amount"], "auto " + code, int(time.time())),
-    )
-    conn.commit()
-    conn.close()
-    return True, "Đã cộng %dđ." % row["amount"]
-
-
-def catalog():
-    conn = connect()
-    rows = conn.execute(
-        "SELECT price, COUNT(*) total, SUM(CASE WHEN sold=0 THEN 1 ELSE 0 END) avail "
-        "FROM accounts GROUP BY price ORDER BY price"
-    ).fetchall()
-    conn.close()
-    return rows
-
-
-def buy(uid, price):
-    """Mua 1 acc theo gia, tru tien va nha acc. Tra (ok, message)."""
-    conn = connect()
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-        user = conn.execute("SELECT balance FROM users WHERE id = ?", (uid,)).fetchone()
-        if not user:
-            conn.rollback()
-            return False, "Tài khoản không tồn tại."
-        if user["balance"] < price:
-            conn.rollback()
-            return False, "Số dư không đủ. Cần %dđ, hiện có %dđ." % (price, user["balance"])
-        acc = conn.execute(
-            "SELECT id, info FROM accounts WHERE price = ? AND sold = 0 ORDER BY id LIMIT 1", (price,)
-        ).fetchone()
-        if not acc:
-            conn.rollback()
-            return False, "Hết acc loại này."
-        now = int(time.time())
-        conn.execute("UPDATE accounts SET sold=1, sold_to=?, sold_at=? WHERE id=?", (uid, now, acc["id"]))
-        conn.execute("UPDATE users SET balance = balance - ? WHERE id = ?", (price, uid))
-        conn.execute(
-            "INSERT INTO txs (user_id, type, amount, note, created_at) VALUES (?,?,?,?,?)",
-            (uid, "BUY", -price, "acc #%d" % acc["id"], now),
-        )
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.close()
-    return True, acc["info"]
-
-
-def history(uid, limit=20):
-    conn = connect()
-    rows = conn.execute(
-        "SELECT * FROM txs WHERE user_id = ? ORDER BY id DESC LIMIT ?", (uid, limit)
-    ).fetchall()
-    conn.close()
-    return rows
+if __name__ == "__main__":
+    init_db()
+    print("DB ready:", DB)

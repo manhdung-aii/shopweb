@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>🛠️ Quản trị</h2>
+
+<div class="admin-grid">
+  <!-- Duyệt nạp -->
+  <section class="panel">
+    <h3>⏳ Phiếu nạp chờ duyệt</h3>
+    {% if pending %}
+    <table class="tbl">
+      <tr><th>User</th><th>Mã</th><th>Số tiền</th><th></th></tr>
+      {% for d in pending %}
+      <tr>
+        <td>{{ d.username }} (#{{ d.user_id }})</td>
+        <td><code>{{ d.code }}</code></td>
+        <td>{{ "{:,}".format(d.amount) }}đ</td>
+        <td>
+          <form method="post" action="{{ url_for('approve_deposit', did=d.id) }}" style="display:inline">
+            <button class="btn-mini ok">✔ Cộng tiền</button>
+          </form>
+          <form method="post" action="{{ url_for('reject_deposit', did=d.id) }}" style="display:inline">
+            <button class="btn-mini bad">✖ Từ chối</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="muted">Không có phiếu nạp chờ.</p>{% endif %}
+  </section>
+
+  <!-- Cấu hình ngân hàng -->
+  <section class="panel">
+    <h3>🏦 Cấu hình QR / Ngân hàng</h3>
+    <form method="post" action="{{ url_for('admin_settings') }}">
+      <label>Mã ngân hàng (MB, VCB...)<input name="bank_code" value="{{ bank.bank_code }}"></label>
+      <label>Số tài khoản<input name="bank_acc" value="{{ bank.bank_acc }}"></label>
+      <label>Chủ tài khoản<input name="bank_name" value="{{ bank.bank_name }}"></label>
+      <label>Ghi chú QR<input name="qr_note" value="{{ bank.qr_note }}"></label>
+      <button class="btn-mini" type="submit">Lưu</button>
+    </form>
+  </section>
+
+  <!-- Thêm danh mục -->
+  <section class="panel">
+    <h3>📁 Thêm danh mục</h3>
+    <form method="post" action="{{ url_for('admin_cat_add') }}">
+      <label>Tên danh mục<input name="name" required placeholder="Acc Blox Fruit 19k"></label>
+      <label>Giá (VNĐ)<input name="price" type="number" min="1" required></label>
+      <label>Ghi chú<input name="note"></label>
+      <button class="btn-mini" type="submit">Thêm</button>
+    </form>
+  </section>
+
+  <!-- Thêm acc vào kho -->
+  <section class="panel">
+    <h3>➕ Thêm acc vào kho</h3>
+    <form method="post" action="{{ url_for('admin_acc_add') }}">
+      <label>Danh mục
+        <select name="category_id" required>
+          {% for c in cats %}<option value="{{ c.id }}">{{ c.name }} ({{ "{:,}".format(c.price) }}đ)</option>{% endfor %}
+        </select>
+      </label>
+      <label>Tài khoản game<input name="user_game" required placeholder="username:pass hoặc Roblox user"></label>
+      <label>Mật khẩu / cookie<input name="pass_game" required></label>
+      <label>Ghi chú<input name="note"></label>
+      <button class="btn-mini" type="submit">Thêm acc</button>
+    </form>
+  </section>
+
+  <!-- Danh mục -->
+  <section class="panel wide">
+    <h3>📦 Danh mục hiện có</h3>
+    <table class="tbl">
+      <tr><th>ID</th><th>Tên</th><th>Giá</th><th>Ghi chú</th></tr>
+      {% for c in cats %}
+      <tr><td>{{ c.id }}</td><td>{{ c.name }}</td><td>{{ "{:,}".format(c.price) }}đ</td><td>{{ c.note }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <!-- Kho acc -->
+  <section class="panel wide">
+    <h3>🗃️ Kho acc (100 gần nhất)</h3>
+    <table class="tbl">
+      <tr><th>ID</th><th>Danh mục</th><th>TK game</th><th>MK</th><th>Trạng thái</th><th></th></tr>
+      {% for a in accs %}
+      <tr>
+        <td>{{ a.id }}</td><td>{{ a.cat_name }}</td>
+        <td><code>{{ a.user_game }}</code></td><td><code>{{ a.pass_game }}</code></td>
+        <td>{% if a.status == 'available' %}<span class="ok">Còn</span>{% else %}<span class="bad">Đã bán</span>{% endif %}</td>
+        <td>{% if a.status == 'available' %}
+          <form method="post" action="{{ url_for('admin_acc_del', aid=a.id) }}"><button class="btn-mini bad">Xóa</button></form>
+        {% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+
+  <!-- Users -->
+  <section class="panel wide">
+    <h3>👥 Người dùng</h3>
+    <table class="tbl">
+      <tr><th>ID</th><th>Tên</th><th>Số dư</th><th>Admin</th><th></th></tr>
+      {% for u in users %}
+      <tr>
+        <td>{{ u.id }}</td><td>{{ u.username }}</td><td>{{ "{:,}".format(u.balance) }}đ</td>
+        <td>{% if u.is_admin %}✔{% else %}—{% endif %}</td>
+        <td>{% if not u.is_admin %}
+          <form method="post" action="{{ url_for('admin_setadmin', uid=u.id) }}"><button class="btn-mini">Cấp admin</button></form>
+        {% endif %}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </section>
+</div>
+{% endblock %}
