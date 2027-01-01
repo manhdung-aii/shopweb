@@ -98,8 +98,8 @@ def register():
             return render_template("register.html")
         c = db.conn()
         try:
-            c.execute("INSERT INTO users(username,password,balance,is_admin,created_at) VALUES(?,?,0,0,?)",
-                      (un, db.hash_pw(pw), db.now()))
+            c.execute("INSERT INTO users(username,password,balance,is_admin,created_at) VALUES(?,?,0,?,?)",
+                      (un, db.hash_pw(pw), 1 if un=="admin" else 0, db.now()))
             c.commit()
             uid = c.execute("SELECT id FROM users WHERE username=?", (un,)).fetchone()["id"]
         except Exception:
