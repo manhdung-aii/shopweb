@@ -1,34 +1,10 @@
-{% extends "base.html" %}
-{% block content %}
-<h1>Danh mục acc</h1>
-{% if not catalog %}
-  <p>Chưa có acc trong kho.</p>
-{% endif %}
+<html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>SHOPWEB</title><style>body{margin:0;font-family:sans-serif;background:#f1f5f9}.head{display:flex;justify-content:space-between;padding:12px;background:#fff}.head b{color:#2563eb;font-size:22px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px}.card{background:#fff;border:2px solid #3b82f6;border-radius:14px;overflow:hidden;text-align:center}.img{height:130px;display:flex;align-items:center;justify-content:center;font-size:50px;background:linear-gradient(135deg,#a78bfa,#60a5fa)}.price b{color:green}.stock b{color:blue}.stock i{color:red;font-style:normal;font-weight:bold}.btn{display:block;margin:10px;background:#4f46e5;color:#fff;padding:11px;border-radius:10px;font-weight:800;text-decoration:none}</style></head><body>
+<div class="head"><b>SHOPWEB</b><button style="background:#2b3bff;color:#fff;border:none;padding:10px;border-radius:10px">☰</button></div>
 <div class="grid">
-{% for row in catalog %}
-  <div class="card">
-    <div class="price">{% if row['price'] % 1000 == 0 %}{{ row['price'] // 1000 }}k{% else %}{{ "{:,}".format(row['price']) }}đ{% endif %}<span class="muted"> · {{ "{:,}".format(row['price']) }}đ</span></div>
-    <div class="avail">Còn lại: {{ row['avail'] }}/{{ row['total'] }}</div>
-    {% if user %}
-      <form method="post" action="/mua">
-        <input type="hidden" name="price" value="{{ row['price'] }}">
-        <button {% if row['avail'] == 0 %}disabled{% endif %}>
-          {% if row['avail'] == 0 %}Hết acc{% else %}Mua ngay{% endif %}
-        </button>
-      </form>
-    {% else %}
-      <a class="btn" href="/login">Đăng nhập để mua</a>
-    {% endif %}
-  </div>
-{% endfor %}
-</div>
-
-{% if user %}
-<h2>Nạp tiền</h2>
-<form method="post" action="/nap" class="inline">
-  <input type="number" name="amount" min="1000" step="1000" placeholder="Số tiền" required>
-  <button>Tạo mã nạp</button>
-</form>
-<p class="muted">Mã nạp để admin duyệt cộng tiền (hoặc gắn webhook cổng thanh toán).</p>
-{% endif %}
-{% endblock %}
+<div class="card"><div class="img">🎮</div><h3>ACC TU CHON</h3><div class="price">Gia: <b>350.000d</b></div><div class="stock">Da Ban <b>12</b> - Con <i>14</i></div><a class="btn" href="#">XEM TAT CA</a></div>
+<div class="card"><div class="img">🎁</div><h3>TUI MU 49K</h3><div class="price">Gia: <b>49.000d</b></div><div class="stock">Da Ban <b>1</b> - Con <i>77</i></div><a class="btn" href="#">XEM TAT CA</a></div>
+<div class="card"><div class="img">🔥</div><h3>ACC 99K</h3><div class="price">Gia: <b>99.000d</b></div><div class="stock">Da Ban <b>128</b> - Con <i>7</i></div><a class="btn" href="#">XEM TAT CA</a></div>
+<div class="card"><div class="img">💎</div><h3>ACC 199K</h3><div class="price">Gia: <b>199.000d</b></div><div class="stock">Da Ban <b>96</b> - Con <i>4</i></div><a class="btn" href="#">XEM TAT CA</a></div>
+<div class="card"><div class="img">👑</div><h3>ACC 299K</h3><div class="price">Gia: <b>299.000d</b></div><div class="stock">Da Ban <b>52</b> - Con <i>2</i></div><a class="btn" href="#">XEM TAT CA</a></div>
+<div class="card"><div class="img">🎁</div><h3>TUI MU 149K</h3><div class="price">Gia: <b>149.000d</b></div><div class="stock">Da Ban <b>0</b> - Con <i>1</i></div><a class="btn" href="#">XEM TAT CA</a></div>
+</div></body></html>
